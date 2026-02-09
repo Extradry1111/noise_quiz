@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NOISE | Product Audit</title>
     <style>
@@ -285,14 +286,14 @@
                 <img src="logo.png" alt="Noise Mascot" class="mascot-img">
             </div>
             <h1>NOISE</h1>
-            <p>Product Knowledge Assessment.<br>Test your understanding of Brane, Gas Abstraction, and the $7.1M Seed.</p>
+            <p>Product Knowledge Assessment.<br>Test your understanding of Brane, Gas Abstraction, and the Noise itself.</p>
             <button class="btn" onclick="game.start()">Initialize</button>
         </div>
 
         <!-- QUIZ SCREEN -->
         <div id="quiz-screen" class="screen">
             <div class="stats-header">
-                <span style="font-family:'Unbounded'; font-weight:700; color:#888;">PROD_AUDIT</span>
+                <span style="font-family:'Unbounded'; font-weight:700; color:#888;">NOISE_QUIZ</span>
                 <span id="q-count" style="color:white; font-weight:700;">01/15</span>
                 <div class="timer-badge" id="timer">25s</div>
             </div>
@@ -587,7 +588,7 @@
             },
 
             share() {
-                const msg = `I scored ${this.score}/${this.data.length} on the NOISE Product Audit. Can you hear the signal? @noise_xyz`;
+                const msg = `I scored ${this.score}/${this.data.length} on the NOISE Product Audit. Can you hear the signal? Try yourself here https://noise-quiz.vercel.app/ for @noise_xyz`;
                 window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(msg)}`, '_blank');
             },
 

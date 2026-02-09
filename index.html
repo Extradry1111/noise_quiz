@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NOISE | Product Audit</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&family=Unbounded:wght@400;700;900&display=swap');
+
+        :root {
+            /* BRAND PALETTE */
+            --street-orange: #F34533;
+            --void-black: #050505;
+            --just-white: #FFFFFF;
+            
+            /* UI VARIABLES */
+            --glass-bg: rgba(10, 10, 10, 0.95);
+            --glass-border: rgba(243, 69, 51, 0.4);
+            --correct: #F34533; 
+            --incorrect: #2a2a2a;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background-color: var(--void-black);
+            color: var(--just-white);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* --- 4K FLOW FIELD ANIMATION LAYER --- */
+        #noise-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        /* --- UI CONTAINER --- */
+        .main-container {
+            position: relative;
+            z-index: 10;
+            width: 90%;
+            max-width: 650px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            border: 1px solid var(--glass-border);
+            border-radius: 32px;
+            padding: 40px;
+            box-shadow: 0 0 100px rgba(243, 69, 51, 0.15);
+            text-align: center;
+            overflow: hidden;
+        }
+
+        .main-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--street-orange), #fff, var(--street-orange));
+            box-shadow: 0 0 30px var(--street-orange);
+            animation: shimmer 4s infinite linear;
+            background-size: 200% 100%;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 100% 0; }
+            100% { background-position: -100% 0; }
+        }
+
+        /* --- TYPOGRAPHY --- */
+        h1 {
+            font-family: 'Unbounded', sans-serif;
+            font-weight: 900;
+            font-size: 3.8rem;
+            letter-spacing: -3px;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            color: var(--just-white);
+            text-shadow: 0 0 20px rgba(243, 69, 51, 0.5);
+        }
+
+        h2 {
+            font-family: 'Unbounded', sans-serif;
+            font-size: 1.4rem;
+            margin-bottom: 25px;
+            color: var(--just-white);
+            line-height: 1.4;
+        }
+
+        p {
+            color: #ccc;
+            font-size: 1.05rem;
+            line-height: 1.6;
+            margin-bottom: 35px;
+            font-weight: 300;
+        }
+
+        /* --- MASCOT --- */
+        .mascot-container {
+            width: 150px;
+            height: 150px;
+            margin: 0 auto 15px auto;
+        }
+
+        .mascot-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 10px 20px rgba(0,0,0,0.5));
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .mascot-img:hover { transform: scale(1.1) rotate(5deg); }
+
+        /* --- BUTTONS --- */
+        .btn {
+            font-family: 'Unbounded', sans-serif;
+            font-weight: 700;
+            background: var(--street-orange);
+            color: var(--just-white);
+            border: none;
+            padding: 20px 50px;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(243, 69, 51, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 40px rgba(243, 69, 51, 0.5);
+            background: #ff503e;
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 2px solid rgba(255,255,255,0.2);
+            box-shadow: none;
+            margin-top: 15px;
+            margin-left: 10px;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: var(--just-white);
+            box-shadow: 0 0 20px rgba(255,255,255,0.2);
+        }
+
+        /* --- QUIZ MECHANICS --- */
+        .screen { display: none; opacity: 0; transform: scale(0.98); transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .screen.active { display: block; opacity: 1; transform: scale(1); }
+
+        .stats-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .timer-badge {
+            font-family: 'Unbounded', sans-serif;
+            background: rgba(243, 69, 51, 0.15);
+            color: var(--street-orange);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 700;
+            border: 1px solid var(--street-orange);
+            min-width: 80px;
+        }
+
+        .answers-grid { display: flex; flex-direction: column; gap: 12px; }
+
+        .answer-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 20px 25px;
+            text-align: left;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.05rem;
+            color: #eee;
+        }
+
+        .answer-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--just-white);
+            transform: translateX(8px);
+        }
+
+        .answer-key {
+            font-family: 'Unbounded', sans-serif;
+            color: var(--street-orange);
+            font-weight: 700;
+            margin-right: 20px;
+            font-size: 1.2rem;
+            opacity: 0.8;
+        }
+
+        .answer-btn.correct {
+            background: var(--street-orange);
+            border-color: var(--street-orange);
+            color: var(--just-white);
+            box-shadow: 0 0 25px rgba(243, 69, 51, 0.4);
+        }
+        .answer-btn.correct .answer-key { color: white; }
+
+        .answer-btn.incorrect {
+            background: rgba(255, 50, 50, 0.15);
+            border-color: #ff3333;
+            opacity: 0.6;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            margin-top: 30px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background: var(--street-orange);
+            width: 0%;
+            transition: width 0.4s ease-out;
+            box-shadow: 0 0 15px var(--street-orange);
+        }
+
+        /* --- SCORE --- */
+        #final-score {
+            font-family: 'Unbounded', sans-serif;
+            font-size: 6rem;
+            color: var(--street-orange);
+            margin: 10px 0;
+            text-shadow: 0 0 40px rgba(243, 69, 51, 0.3);
+            animation: scorePulse 2s infinite;
+        }
+
+        @keyframes scorePulse {
+            0% { text-shadow: 0 0 40px rgba(243, 69, 51, 0.3); }
+            50% { text-shadow: 0 0 60px rgba(243, 69, 51, 0.6); }
+            100% { text-shadow: 0 0 40px rgba(243, 69, 51, 0.3); }
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 2.5rem; }
+            .main-container { padding: 25px; width: 95%; }
+            .answer-btn { padding: 15px; font-size: 0.95rem; }
+            .btn { width: 100%; margin-bottom: 10px; }
+            .btn-secondary { margin-left: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="noise-canvas"></canvas>
+
+    <div class="main-container">
+        
+        <!-- START SCREEN -->
+        <div id="start-screen" class="screen active">
+            <div class="mascot-container">
+                <img src="logo.png" alt="Noise Mascot" class="mascot-img">
+            </div>
+            <h1>NOISE</h1>
+            <p>Product Knowledge Assessment.<br>Test your understanding of Brane, Gas Abstraction, and the $7.1M Seed.</p>
+            <button class="btn" onclick="game.start()">Initialize</button>
+        </div>
+
+        <!-- QUIZ SCREEN -->
+        <div id="quiz-screen" class="screen">
+            <div class="stats-header">
+                <span style="font-family:'Unbounded'; font-weight:700; color:#888;">PROD_AUDIT</span>
+                <span id="q-count" style="color:white; font-weight:700;">01/15</span>
+                <div class="timer-badge" id="timer">25s</div>
+            </div>
+            <h2 id="q-text">Loading Data...</h2>
+            <div class="answers-grid" id="answers-area"></div>
+            <div class="progress-container">
+                <div class="progress-bar" id="progress"></div>
+            </div>
+        </div>
+
+        <!-- RESULT SCREEN -->
+        <div id="result-screen" class="screen">
+            <div class="mascot-container" style="width:100px; height:100px;">
+                <img src="logo.png" alt="Noise Mascot" class="mascot-img">
+            </div>
+            <h2>AUDIT COMPLETE</h2>
+            <div id="final-score">0</div>
+            <p id="result-msg">Calculating ecosystem synchronization...</p>
+            <div>
+                <button class="btn" onclick="game.restart()">Reboot</button>
+                <button class="btn btn-secondary" onclick="game.share()">Share Audit</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- 1. PRODUCT-FOCUSED QUESTIONS (X/Docs Only) ---
+        const QUESTIONS = [
+            {
+                q: "What was the total capital raised in NOISE's recent Seed Round led by Dragonfly?",
+                a: [
+                    { t: "$7.1 Million", c: true },
+                    { t: "$15.2 Million", c: false },
+                    { t: "$2.5 Million", c: false },
+                    { t: "$100 Million", c: false }
+                ]
+            },
+            {
+                q: "What is the name of NOISE's flagship wallet/client product?",
+                a: [
+                    { t: "Brane", c: true },
+                    { t: "Mask", c: false },
+                    { t: "Shield", c: false },
+                    { t: "Vortex", c: false }
+                ]
+            },
+            {
+                q: "Instead of complex seed phrases, how do users login to Brane?",
+                a: [
+                    { t: "Passkeys / Biometrics", c: true },
+                    { t: "Hardware USB keys only", c: false },
+                    { t: "Email and weak passwords", c: false },
+                    { t: "Writing down 24 words", c: false }
+                ]
+            },
+            {
+                q: "How does NOISE solve the issue of needing specific tokens for gas fees?",
+                a: [
+                    { t: "Pay gas with any token (e.g. USDC)", c: true },
+                    { t: "Users must mine their own gas", c: false },
+                    { t: "Gas is completely removed", c: false },
+                    { t: "Users must buy ETH first", c: false }
+                ]
+            },
+            {
+                q: "What animal serves as the mascot for the NOISE brand?",
+                a: [
+                    { t: "Red Panda", c: true },
+                    { t: "Polar Bear", c: false },
+                    { t: "Cyber Dog", c: false },
+                    { t: "Blue Whale", c: false }
+                ]
+            },
+            {
+                q: "What concept does NOISE use to describe hiding technical complexity from users?",
+                a: [
+                    { t: "Abstraction", c: true },
+                    { t: "Encryption", c: false },
+                    { t: "Decentralization", c: false },
+                    { t: "Tokenomics", c: false }
+                ]
+            },
+            {
+                q: "Brane acts as a 'smart' layer. What does this allow for automated transactions?",
+                a: [
+                    { t: "Session Keys / Auto-signing", c: true },
+                    { t: "Manual approval for every click", c: false },
+                    { t: "Slower transaction speeds", c: false },
+                    { t: "Higher costs per click", c: false }
+                ]
+            },
+            {
+                q: "What outdated crypto security measure is NOISE explicitly trying to eliminate?",
+                a: [
+                    { t: "The 12-24 word Seed Phrase", c: true },
+                    { t: "Two-Factor Authentication", c: false },
+                    { t: "HTTPS Security", c: false },
+                    { t: "Wallet Addresses", c: false }
+                ]
+            },
+            {
+                q: "Which specific 'Robot' themed VC firm also invested in the seed round?",
+                a: [
+                    { t: "Robot Ventures", c: true },
+                    { t: "Android Angels", c: false },
+                    { t: "Cyborg Capital", c: false },
+                    { t: "Mech Fund", c: false }
+                ]
+            },
+            {
+                q: "The name 'Brane' is likely a play on which biological/physical concept?",
+                a: [
+                    { t: "Membrane (A protective layer)", c: true },
+                    { t: "Brain (Neural networks)", c: false },
+                    { t: "Brand (Marketing)", c: false },
+                    { t: "Bran (Dietary fiber)", c: false }
+                ]
+            },
+            {
+                q: "What is the primary goal of the NOISE user experience?",
+                a: [
+                    { t: "To make the tech 'invisible'", c: true },
+                    { t: "To make it look like The Matrix", c: false },
+                    { t: "To force users to learn code", c: false },
+                    { t: "To maximize transaction fees", c: false }
+                ]
+            },
+            {
+                q: "How does NOISE handle wallet recovery if a device is lost?",
+                a: [
+                    { t: "Social Recovery / Multi-factor", c: true },
+                    { t: "You lose all your funds forever", c: false },
+                    { t: "Call the CEO personally", c: false },
+                    { t: "Fax a request form", c: false }
+                ]
+            },
+            {
+                q: "What type of accounts does the Brane wallet use?",
+                a: [
+                    { t: "Smart Accounts (Smart Contracts)", c: true },
+                    { t: "Standard EOAs (like MetaMask)", c: false },
+                    { t: "Paper Wallets", c: false },
+                    { t: "Centralized Exchange Accounts", c: false }
+                ]
+            },
+            {
+                q: "In the Noise ecosystem, what happens to the 'noise' of blockchain complexity?",
+                a: [
+                    { t: "It gets filtered out", c: true },
+                    { t: "It gets amplified", c: false },
+                    { t: "It is sold as data", c: false },
+                    { t: "It is ignored", c: false }
+                ]
+            },
+            {
+                q: "Why did investors back NOISE according to the announcement?",
+                a: [
+                    { t: "To solve crypto's UX crisis", c: true },
+                    { t: "Because they like loud music", c: false },
+                    { t: "To launch a new memecoin", c: false },
+                    { t: "To compete with Bitcoin mining", c: false }
+                ]
+            }
+        ];
+
+        // --- 2. GAME ENGINE ---
+        const game = {
+            data: [],
+            idx: 0,
+            score: 0,
+            timer: null,
+            timeLeft: 25,
+            
+            els: {
+                start: document.getElementById('start-screen'),
+                quiz: document.getElementById('quiz-screen'),
+                result: document.getElementById('result-screen'),
+                qText: document.getElementById('q-text'),
+                qCount: document.getElementById('q-count'),
+                ansArea: document.getElementById('answers-area'),
+                timer: document.getElementById('timer'),
+                prog: document.getElementById('progress'),
+                final: document.getElementById('final-score'),
+                msg: document.getElementById('result-msg')
+            },
+
+            start() {
+                this.data = [...QUESTIONS]; 
+                this.idx = 0;
+                this.score = 0;
+                this.switch(this.els.start, this.els.quiz);
+                this.loadQ();
+            },
+
+            loadQ() {
+                if (this.idx >= this.data.length) return this.end();
+                
+                const q = this.data[this.idx];
+                this.els.qText.innerText = q.q;
+                this.els.qCount.innerText = `${(this.idx + 1).toString().padStart(2,'0')}/${this.data.length}`;
+                this.els.ansArea.innerHTML = '';
+                
+                // Shuffle answers
+                const shuffled = q.a.sort(() => Math.random() - 0.5);
+                
+                shuffled.forEach((ans, i) => {
+                    const btn = document.createElement('div');
+                    btn.className = 'answer-btn';
+                    btn.innerHTML = `<span class="answer-key">${String.fromCharCode(65+i)}</span> ${ans.t}`;
+                    btn.onclick = () => this.check(ans.c, btn);
+                    this.els.ansArea.appendChild(btn);
+                });
+
+                this.els.prog.style.width = `${(this.idx / this.data.length) * 100}%`;
+                this.resetTimer();
+            },
+
+            check(isCorrect, btn) {
+                clearInterval(this.timer);
+                const all = document.querySelectorAll('.answer-btn');
+                all.forEach(b => b.style.pointerEvents = 'none');
+
+                if (isCorrect) {
+                    btn.classList.add('correct');
+                    this.score++;
+                } else {
+                    btn.classList.add('incorrect');
+                    // show correct
+                    all.forEach(b => {
+                        if(b.innerHTML.includes(this.data[this.idx].a.find(x=>x.c).t)) {
+                            b.classList.add('correct');
+                        }
+                    });
+                }
+
+                setTimeout(() => {
+                    this.idx++;
+                    this.loadQ();
+                }, 1500);
+            },
+
+            resetTimer() {
+                clearInterval(this.timer);
+                this.timeLeft = 25;
+                this.els.timer.innerText = `${this.timeLeft}s`;
+                this.els.timer.style.borderColor = 'var(--street-orange)';
+                
+                this.timer = setInterval(() => {
+                    this.timeLeft--;
+                    this.els.timer.innerText = `${this.timeLeft}s`;
+                    
+                    if (this.timeLeft < 10) this.els.timer.style.borderColor = '#ff0000';
+                    
+                    if (this.timeLeft <= 0) {
+                        clearInterval(this.timer);
+                        this.timeUp();
+                    }
+                }, 1000);
+            },
+
+            timeUp() {
+                const all = document.querySelectorAll('.answer-btn');
+                all.forEach(b => {
+                    b.style.pointerEvents = 'none';
+                    if(b.innerHTML.includes(this.data[this.idx].a.find(x=>x.c).t)) {
+                        b.classList.add('correct'); 
+                    } else {
+                        b.classList.add('incorrect');
+                    }
+                });
+                setTimeout(() => {
+                    this.idx++;
+                    this.loadQ();
+                }, 1500);
+            },
+
+            end() {
+                this.els.prog.style.width = '100%';
+                this.switch(this.els.quiz, this.els.result);
+                this.els.final.innerText = `${this.score}/${this.data.length}`;
+                
+                const pct = this.score / this.data.length;
+                if (pct === 1) this.els.msg.innerText = "STATUS: SIGNAL CLEAR. 100% AUDIT PASS.";
+                else if (pct > 0.8) this.els.msg.innerText = "STATUS: HIGH FIDELITY. PRODUCT KNOWLEDGE VERIFIED.";
+                else if (pct > 0.5) this.els.msg.innerText = "STATUS: STATIC DETECTED. REVIEW BRANE DOCS.";
+                else this.els.msg.innerText = "STATUS: CONNECTION LOST. REBOOT REQUIRED.";
+            },
+
+            restart() {
+                this.switch(this.els.result, this.els.start);
+            },
+
+            share() {
+                const msg = `I scored ${this.score}/${this.data.length} on the NOISE Product Audit. Can you hear the signal? @noise_xyz`;
+                window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(msg)}`, '_blank');
+            },
+
+            switch(from, to) {
+                from.classList.remove('active');
+                setTimeout(() => {
+                    to.classList.add('active');
+                }, 400);
+            }
+        };
+
+        // --- 3. GRAPHICS ENGINE (Optimized) ---
+        const canvas = document.getElementById('noise-canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        
+        const particles = [];
+        const P_COUNT = 1500; 
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Particle {
+            constructor() { this.reset(true); }
+            
+            reset(init = false) {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.size = Math.random() * 2;
+                this.speed = Math.random() * 2 + 0.5;
+                this.life = Math.random() * 100;
+                this.color = Math.random() > 0.8 ? '#F34533' : (Math.random() > 0.5 ? '#FFFFFF' : '#333333');
+            }
+
+            update() {
+                const scale = 0.0015;
+                const angle = (Math.cos(this.x * scale) + Math.sin(this.y * scale)) * Math.PI * 2;
+                
+                this.x += Math.cos(angle) * this.speed;
+                this.y += Math.sin(angle) * this.speed;
+                this.life--;
+
+                if (this.x < 0 || this.x > width || this.y < 0 || this.y > height || this.life < 0) {
+                    this.reset();
+                }
+            }
+
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.life / 100;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+                ctx.fill();
+            }
+        }
+
+        for(let i=0; i<P_COUNT; i++) particles.push(new Particle());
+
+        function animate() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
+            ctx.fillRect(0, 0, width, height);
+            
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+    </script>
+</body>
+</html>
